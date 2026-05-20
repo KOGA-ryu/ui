@@ -1,0 +1,129 @@
+meta:
+  name: html-static-shell-plan
+  version: 0.1.0
+  target_adapter: html
+  output_kind: static_shell
+
+root:
+  id: window
+  state:
+    active: true
+  children:
+    - id: workspace_shell
+      children:
+        - id: activity_area
+          aria_label: Activity Area
+          state:
+            active: true
+            focused: true
+          controls:
+            - Files
+            - Search
+            - Source
+        - id: sidebar
+          aria_label: Sidebar
+          state:
+            expanded: true
+            focused: true
+          children:
+            - id: toolbar
+              aria_label: Sidebar Toolbar
+              controls:
+                - Open
+                - Filter
+          placeholder_blocks:
+            - lines:
+                - Sidebar
+                - Placeholder navigation content
+        - id: editor_stack
+          aria_label: Editor Stack
+          state:
+            focused: true
+            split: true
+          children:
+            - id: tab_group
+              aria_label: Primary Tab Group
+              state:
+                active: true
+                focused: true
+              children:
+                - id: tab_bar
+                  aria_label: Editor Tabs
+                  children:
+                    - id: tab
+                      label: main.cpp
+                      aria_controls: editor-surface-main
+                      state:
+                        active: true
+                        focused: true
+                    - id: tab
+                      label: ui_rules.h
+                      aria_controls: editor-surface-ui-rules
+                      state:
+                        inactive: true
+              placeholder_blocks:
+                - id: editor-surface-main
+                  lines:
+                    - Editor Surface
+                    - Primary content placeholder
+                - id: editor-surface-ui-rules
+                  lines:
+                    - Editor Surface
+                    - Secondary content placeholder
+        - id: utility_panel
+          aria_label: Utility Panel
+          state:
+            expanded: true
+          children:
+            - id: panel_tabs
+              aria_label: Utility Tabs
+              children:
+                - id: panel_tab
+                  label: Terminal
+                  aria_controls: utility-surface-terminal
+                  state:
+                    active: true
+                - id: panel_tab
+                  label: Problems
+                  aria_controls: utility-surface-problems
+                  state:
+                    inactive: true
+            - id: toolbar
+              aria_label: Utility Toolbar
+              controls:
+                - Run
+                - Clear
+          placeholder_blocks:
+            - id: utility-surface-terminal
+              lines:
+                - Utility Surface
+                - Secondary workspace placeholder
+            - id: utility-surface-problems
+              lines:
+                - Utility Surface
+                - Diagnostic placeholder
+        - id: status_bar
+          state:
+            active: true
+          text_items:
+            - Status Bar
+          controls:
+            - Details
+
+overlays:
+  - id: command_palette
+    placeholder: true
+    aria_label: Command Palette Placeholder
+    placeholder_lines:
+      - Command palette placeholder
+  - id: modal
+    placeholder: true
+    aria_labelledby_id: modal-placeholder-title
+    heading: Modal Placeholder
+    placeholder_lines:
+      - Modal placeholder
+  - id: popover
+    placeholder: true
+    aria_label: Popover Placeholder
+    placeholder_lines:
+      - Popover placeholder

@@ -1,0 +1,314 @@
+meta:
+  name: qt-widgets-ui-adapter
+  version: 0.1.0
+  target: qt_widgets
+
+component_mappings:
+  - grammar_id: window
+    target_kind: widget_class
+    target_element: QMainWindow
+    required_attributes:
+      - objectName
+      - windowTitle
+    class_token_roots:
+      - UiWindow
+    state_mapping:
+      active: isActiveWindow()
+      inactive: "!isActiveWindow()"
+      fullscreen: windowState=Qt::WindowFullScreen
+    action_mapping:
+      focus: activateWindow()
+      resize: resize()
+      close: close()
+    notes:
+      - Main Qt frame; grammar behavior remains the source of truth.
+
+  - grammar_id: workspace_shell
+    target_kind: layout_container
+    target_element: QWidget
+    required_attributes:
+      - objectName
+    class_token_roots:
+      - UiWorkspaceShell
+    state_mapping:
+      focused: property:focused
+      loading: property:loading
+    action_mapping:
+      resize: layout.invalidate()
+      restore: restoreState()
+    notes:
+      - Layout container for docked shell regions.
+
+  - grammar_id: activity_area
+    target_kind: tool_widget
+    target_element: QToolBar
+    required_attributes:
+      - objectName
+      - accessibleName
+    class_token_roots:
+      - UiActivityArea
+    state_mapping:
+      active: property:active
+      inactive: property:inactive
+      focused: hasFocus()
+    action_mapping:
+      focus: setFocus()
+      select: trigger()
+    notes:
+      - Vertical tool area for workspace modes.
+
+  - grammar_id: sidebar
+    target_kind: widget_class
+    target_element: QDockWidget
+    required_attributes:
+      - objectName
+      - windowTitle
+    class_token_roots:
+      - UiSidebar
+    state_mapping:
+      expanded: isVisible()
+      collapsed: "!isVisible()"
+      focused: hasFocus()
+      resizing: property:resizing
+    action_mapping:
+      resize: resize()
+      collapse: hide()
+      expand: show()
+      focus: setFocus()
+    notes:
+      - Persistent navigation dock with durable width behavior.
+
+  - grammar_id: editor_stack
+    target_kind: layout_container
+    target_element: QSplitter
+    required_attributes:
+      - objectName
+      - accessibleName
+    class_token_roots:
+      - UiEditorStack
+    state_mapping:
+      focused: hasFocus()
+      split: count()>1
+      empty: property:empty
+    action_mapping:
+      split: insertWidget()
+      focus: setFocus()
+      restore: restoreState()
+    notes:
+      - Splitter-based primary editor region.
+
+  - grammar_id: tab_group
+    target_kind: tab_container
+    target_element: QTabWidget
+    required_attributes:
+      - objectName
+      - accessibleName
+    class_token_roots:
+      - UiTabGroup
+    state_mapping:
+      active: property:active
+      inactive: property:inactive
+      focused: hasFocus()
+      split: property:split
+    action_mapping:
+      split: splitCurrentWidget()
+      merge: mergeIntoNeighbor()
+      reorder: tabBar().moveTab()
+      focus: setFocus()
+    notes:
+      - One visible editor per tab group.
+
+  - grammar_id: tab_bar
+    target_kind: tab_container
+    target_element: QTabBar
+    required_attributes:
+      - objectName
+      - accessibleName
+    class_token_roots:
+      - UiTabBar
+    state_mapping:
+      focused: hasFocus()
+      overflow: usesScrollButtons()
+    action_mapping:
+      reorder: moveTab()
+      scroll: setUsesScrollButtons(true)
+      open: addTab()
+      close: removeTab()
+    notes:
+      - Overflow and keyboard traversal must remain accessible.
+
+  - grammar_id: tab
+    target_kind: item_widget
+    target_element: QTabBar::Tab
+    required_attributes:
+      - accessibleName
+      - tabData
+    class_token_roots:
+      - UiTab
+    state_mapping:
+      active: currentIndex
+      inactive: "!currentIndex"
+      focused: hasFocus()
+      hovered: underMouse()
+      dirty: property:dirty
+      pinned: property:pinned
+      preview: property:preview
+    action_mapping:
+      select: setCurrentIndex()
+      pin: property:pinned=true
+      unpin: property:pinned=false
+      close: removeTab()
+      reorder: moveTab()
+    notes:
+      - Editor tab behavior must remain separate from utility tabs.
+
+  - grammar_id: utility_panel
+    target_kind: widget_class
+    target_element: QDockWidget
+    required_attributes:
+      - objectName
+      - windowTitle
+    class_token_roots:
+      - UiUtilityPanel
+    state_mapping:
+      expanded: isVisible()
+      collapsed: "!isVisible()"
+      focused: hasFocus()
+      resizing: property:resizing
+    action_mapping:
+      expand: show()
+      collapse: hide()
+      resize: resize()
+      focus: setFocus()
+    notes:
+      - Secondary dock for terminal, diagnostics, and logs.
+
+  - grammar_id: panel_tabs
+    target_kind: tab_container
+    target_element: QTabBar
+    required_attributes:
+      - objectName
+      - accessibleName
+    class_token_roots:
+      - UiPanelTabs
+    state_mapping:
+      focused: hasFocus()
+      overflow: usesScrollButtons()
+    action_mapping:
+      select: setCurrentIndex()
+      reorder: moveTab()
+      close: removeTab()
+    notes:
+      - Utility tab strip; must not reuse editor-tab contracts.
+
+  - grammar_id: panel_tab
+    target_kind: item_widget
+    target_element: QTabBar::Tab
+    required_attributes:
+      - accessibleName
+      - tabData
+    class_token_roots:
+      - UiPanelTab
+    state_mapping:
+      active: currentIndex
+      inactive: "!currentIndex"
+      focused: hasFocus()
+      hovered: underMouse()
+    action_mapping:
+      select: setCurrentIndex()
+      close: removeTab()
+      reorder: moveTab()
+    notes:
+      - Utility-tab semantics stay independent from editor-tab preview flows.
+
+  - grammar_id: toolbar
+    target_kind: tool_widget
+    target_element: QToolBar
+    required_attributes:
+      - objectName
+      - accessibleName
+    class_token_roots:
+      - UiToolbar
+    state_mapping:
+      focused: hasFocus()
+      disabled: "!isEnabled()"
+    action_mapping:
+      activate: trigger()
+    notes:
+      - Local action surface, not an app-global menu.
+
+  - grammar_id: status_bar
+    target_kind: tool_widget
+    target_element: QStatusBar
+    required_attributes:
+      - objectName
+      - accessibleName
+    class_token_roots:
+      - UiStatusBar
+    state_mapping:
+      active: property:active
+      inactive: property:inactive
+    action_mapping:
+      open: showMessage()
+      focus: setFocus()
+    notes:
+      - Keep interactive items explicit; passive text should not create focus traps.
+
+  - grammar_id: modal
+    target_kind: dialog_surface
+    target_element: QDialog
+    required_attributes:
+      - objectName
+      - windowTitle
+    class_token_roots:
+      - UiModal
+    state_mapping:
+      open: isVisible()
+      closing: property:closing
+      focused: hasFocus()
+    action_mapping:
+      confirm: accept()
+      dismiss: reject()
+      close: close()
+    notes:
+      - Focus trap behavior comes from dialog modality plus grammar rules.
+
+  - grammar_id: popover
+    target_kind: dialog_surface
+    target_element: QFrame
+    required_attributes:
+      - objectName
+      - accessibleName
+    class_token_roots:
+      - UiPopover
+    state_mapping:
+      open: isVisible()
+      closing: property:closing
+      focused: hasFocus()
+    action_mapping:
+      open: show()
+      dismiss: hide()
+      confirm: property:confirmed
+    notes:
+      - Implement as a transient popup surface with non-modal behavior.
+
+  - grammar_id: command_palette
+    target_kind: dialog_surface
+    target_element: QDialog
+    required_attributes:
+      - objectName
+      - accessibleName
+    class_token_roots:
+      - UiCommandPalette
+    state_mapping:
+      open: isVisible()
+      loading: property:loading
+      focused: hasFocus()
+      empty: property:empty
+    action_mapping:
+      search: lineEdit.textChanged
+      filter: proxyModel.invalidateFilter()
+      select: accept()
+      dismiss: reject()
+    notes:
+      - Initial focus should enter the line edit inside the dialog.

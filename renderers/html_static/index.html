@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UI Grammar Static Shell</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div data-ui="window" role="application" data-state="active">
+      <div data-ui="workspace_shell">
+        <nav data-ui="activity_area" aria-label="Activity Area" data-state="active focused">
+          <button type="button">Files</button>
+          <button type="button">Search</button>
+          <button type="button">Source</button>
+        </nav>
+
+        <aside data-ui="sidebar" aria-label="Sidebar" data-state="expanded focused">
+          <div data-ui="toolbar" role="toolbar" aria-label="Sidebar Toolbar">
+            <button type="button">Open</button>
+            <button type="button">Filter</button>
+          </div>
+          <div class="placeholder-block">
+            <p>Sidebar</p>
+            <p>Placeholder navigation content</p>
+          </div>
+        </aside>
+
+        <section data-ui="editor_stack" aria-label="Editor Stack" data-state="focused split">
+          <section data-ui="tab_group" aria-label="Primary Tab Group" data-state="active focused">
+            <div data-ui="tab_bar" role="tablist" aria-label="Editor Tabs">
+              <button
+                type="button"
+                data-ui="tab"
+                role="tab"
+                aria-controls="editor-surface-primary"
+                aria-selected="true"
+                data-state="active focused"
+              >
+                welcome.md
+              </button>
+              <button
+                type="button"
+                data-ui="tab"
+                role="tab"
+                aria-controls="editor-surface-secondary"
+                aria-selected="false"
+                data-state="inactive"
+              >
+                notes.txt
+              </button>
+            </div>
+            <div class="placeholder-block" id="editor-surface-primary">
+              <p>Editor Surface</p>
+              <p>Primary content placeholder</p>
+            </div>
+          </section>
+        </section>
+
+        <section data-ui="utility_panel" aria-label="Utility Panel" data-state="expanded">
+          <div data-ui="panel_tabs" role="tablist" aria-label="Utility Tabs">
+            <button
+              type="button"
+              data-ui="panel_tab"
+              role="tab"
+              aria-controls="utility-surface-terminal"
+              aria-selected="true"
+              data-state="active"
+            >
+              Terminal
+            </button>
+            <button
+              type="button"
+              data-ui="panel_tab"
+              role="tab"
+              aria-controls="utility-surface-problems"
+              aria-selected="false"
+              data-state="inactive"
+            >
+              Problems
+            </button>
+          </div>
+          <div data-ui="toolbar" role="toolbar" aria-label="Utility Toolbar">
+            <button type="button">Run</button>
+            <button type="button">Clear</button>
+          </div>
+          <div class="placeholder-block" id="utility-surface-terminal">
+            <p>Utility Surface</p>
+            <p>Secondary workspace placeholder</p>
+          </div>
+        </section>
+
+        <footer data-ui="status_bar" role="status" data-state="active">
+          <span>Status Bar</span>
+          <button type="button">Details</button>
+        </footer>
+      </div>
+
+      <dialog data-ui="command_palette" aria-label="Command Palette Placeholder" data-placeholder="true">
+        <p>Command palette placeholder</p>
+      </dialog>
+
+      <dialog data-ui="modal" aria-labelledby="modal-placeholder-title" data-placeholder="true">
+        <h2 id="modal-placeholder-title">Modal Placeholder</h2>
+        <p>Modal placeholder</p>
+      </dialog>
+
+      <div data-ui="popover" role="dialog" aria-label="Popover Placeholder" data-placeholder="true">
+        <p>Popover placeholder</p>
+      </div>
+    </div>
+  </body>
+</html>

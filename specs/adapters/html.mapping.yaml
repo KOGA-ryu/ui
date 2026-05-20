@@ -1,0 +1,322 @@
+meta:
+  name: html-ui-adapter
+  version: 0.1.0
+  target: html
+
+component_mappings:
+  - grammar_id: window
+    target_kind: semantic_element
+    target_element: div
+    required_attributes:
+      - data-ui="window"
+      - role="application"
+    class_token_roots:
+      - ui-window
+    state_mapping:
+      active: data-active="true"
+      inactive: data-inactive="true"
+      fullscreen: data-fullscreen="true"
+    action_mapping:
+      focus: ui-action="focus-window"
+      resize: ui-action="resize-window"
+      close: ui-action="close-window"
+    notes:
+      - Must preserve grammar behavior; HTML element choice is implementation detail.
+
+  - grammar_id: workspace_shell
+    target_kind: generic_container
+    target_element: div
+    required_attributes:
+      - data-ui="workspace-shell"
+    class_token_roots:
+      - ui-workspace-shell
+    state_mapping:
+      focused: data-focused="true"
+      loading: data-loading="true"
+    action_mapping:
+      resize: ui-action="resize-shell"
+      restore: ui-action="restore-shell"
+    notes:
+      - Owns shell regions but should not absorb focus from active descendants.
+
+  - grammar_id: activity_area
+    target_kind: semantic_element
+    target_element: nav
+    required_attributes:
+      - data-ui="activity-area"
+      - aria-label
+    class_token_roots:
+      - ui-activity-area
+    state_mapping:
+      active: data-active="true"
+      inactive: data-inactive="true"
+      focused: data-focused="true"
+    action_mapping:
+      focus: ui-action="focus-activity-area"
+      select: ui-action="select-activity-item"
+    notes:
+      - Use actionable descendants for actual navigation targets.
+
+  - grammar_id: sidebar
+    target_kind: semantic_element
+    target_element: aside
+    required_attributes:
+      - data-ui="sidebar"
+      - aria-label
+    class_token_roots:
+      - ui-sidebar
+    state_mapping:
+      expanded: data-expanded="true"
+      collapsed: data-collapsed="true"
+      focused: data-focused="true"
+      resizing: data-resizing="true"
+    action_mapping:
+      resize: ui-action="resize-sidebar"
+      collapse: ui-action="collapse-sidebar"
+      expand: ui-action="expand-sidebar"
+      focus: ui-action="focus-sidebar"
+    notes:
+      - Persistent navigation region with durable width state.
+
+  - grammar_id: editor_stack
+    target_kind: generic_container
+    target_element: section
+    required_attributes:
+      - data-ui="editor-stack"
+      - aria-label
+    class_token_roots:
+      - ui-editor-stack
+    state_mapping:
+      focused: data-focused="true"
+      split: data-split="true"
+      empty: data-empty="true"
+    action_mapping:
+      split: ui-action="split-editor-stack"
+      focus: ui-action="focus-editor-stack"
+      restore: ui-action="restore-editor-stack"
+    notes:
+      - Primary workspace region for one or more tab groups.
+
+  - grammar_id: tab_group
+    target_kind: generic_container
+    target_element: section
+    required_attributes:
+      - data-ui="tab-group"
+      - aria-label
+    class_token_roots:
+      - ui-tab-group
+    state_mapping:
+      active: data-active="true"
+      inactive: data-inactive="true"
+      focused: data-focused="true"
+      split: data-split="true"
+    action_mapping:
+      split: ui-action="split-tab-group"
+      merge: ui-action="merge-tab-group"
+      reorder: ui-action="reorder-tab-group"
+      focus: ui-action="focus-tab-group"
+    notes:
+      - Hosts one editor surface and its associated tab strip.
+
+  - grammar_id: tab_bar
+    target_kind: control_strip
+    target_element: div
+    required_attributes:
+      - data-ui="tab-bar"
+      - role="tablist"
+      - aria-label
+    class_token_roots:
+      - ui-tab-bar
+    state_mapping:
+      focused: data-focused="true"
+      overflow: data-overflow="true"
+    action_mapping:
+      reorder: ui-action="reorder-tabs"
+      scroll: ui-action="scroll-tabs"
+      open: ui-action="open-tab"
+      close: ui-action="close-tab"
+    notes:
+      - Must preserve keyboard reachability for overflowed tabs.
+
+  - grammar_id: tab
+    target_kind: control_item
+    target_element: button
+    required_attributes:
+      - data-ui="tab"
+      - role="tab"
+      - aria-controls
+    class_token_roots:
+      - ui-tab
+    state_mapping:
+      active: aria-selected="true"
+      inactive: aria-selected="false"
+      focused: data-focused="true"
+      hovered: data-hovered="true"
+      dirty: data-dirty="true"
+      pinned: data-pinned="true"
+      preview: data-preview="true"
+    action_mapping:
+      select: ui-action="select-tab"
+      pin: ui-action="pin-tab"
+      unpin: ui-action="unpin-tab"
+      close: ui-action="close-tab"
+      reorder: ui-action="reorder-tab"
+    notes:
+      - Editor tab semantics must remain distinct from utility panel tabs.
+
+  - grammar_id: utility_panel
+    target_kind: semantic_element
+    target_element: section
+    required_attributes:
+      - data-ui="utility-panel"
+      - aria-label
+    class_token_roots:
+      - ui-utility-panel
+    state_mapping:
+      expanded: data-expanded="true"
+      collapsed: data-collapsed="true"
+      focused: data-focused="true"
+      resizing: data-resizing="true"
+    action_mapping:
+      expand: ui-action="expand-utility-panel"
+      collapse: ui-action="collapse-utility-panel"
+      resize: ui-action="resize-utility-panel"
+      focus: ui-action="focus-utility-panel"
+    notes:
+      - Secondary workspace surface for diagnostics, terminal, or logs.
+
+  - grammar_id: panel_tabs
+    target_kind: control_strip
+    target_element: div
+    required_attributes:
+      - data-ui="panel-tabs"
+      - role="tablist"
+      - aria-label
+    class_token_roots:
+      - ui-panel-tabs
+    state_mapping:
+      focused: data-focused="true"
+      overflow: data-overflow="true"
+    action_mapping:
+      select: ui-action="select-panel-tab"
+      reorder: ui-action="reorder-panel-tab"
+      close: ui-action="close-panel-tab"
+    notes:
+      - Uses utility-tab semantics and must not reuse editor tabs.
+
+  - grammar_id: panel_tab
+    target_kind: control_item
+    target_element: button
+    required_attributes:
+      - data-ui="panel-tab"
+      - role="tab"
+      - aria-controls
+    class_token_roots:
+      - ui-panel-tab
+    state_mapping:
+      active: aria-selected="true"
+      inactive: aria-selected="false"
+      focused: data-focused="true"
+      hovered: data-hovered="true"
+    action_mapping:
+      select: ui-action="select-panel-tab"
+      close: ui-action="close-panel-tab"
+      reorder: ui-action="reorder-panel-tab"
+    notes:
+      - Utility tabs intentionally remain separate from editor tab behavior.
+
+  - grammar_id: toolbar
+    target_kind: control_strip
+    target_element: div
+    required_attributes:
+      - data-ui="toolbar"
+      - role="toolbar"
+      - aria-label
+    class_token_roots:
+      - ui-toolbar
+    state_mapping:
+      focused: data-focused="true"
+      disabled: data-disabled="true"
+    action_mapping:
+      activate: ui-action="activate-toolbar-control"
+    notes:
+      - Represents local action clusters, not global application menus.
+
+  - grammar_id: status_bar
+    target_kind: semantic_element
+    target_element: footer
+    required_attributes:
+      - data-ui="status-bar"
+      - role="status"
+    class_token_roots:
+      - ui-status-bar
+    state_mapping:
+      active: data-active="true"
+      inactive: data-inactive="true"
+    action_mapping:
+      open: ui-action="open-status-detail"
+      focus: ui-action="focus-status-bar"
+    notes:
+      - Status content should remain terse even when interactive.
+
+  - grammar_id: modal
+    target_kind: overlay_surface
+    target_element: dialog
+    required_attributes:
+      - data-ui="modal"
+      - aria-modal="true"
+      - aria-labelledby
+    class_token_roots:
+      - ui-modal
+    state_mapping:
+      open: open
+      closing: data-closing="true"
+      focused: data-focused="true"
+    action_mapping:
+      confirm: ui-action="confirm-modal"
+      dismiss: ui-action="dismiss-modal"
+      close: ui-action="close-modal"
+    notes:
+      - Focus trap and return-focus behavior come from the grammar contract, not from the tag name alone.
+
+  - grammar_id: popover
+    target_kind: overlay_surface
+    target_element: div
+    required_attributes:
+      - data-ui="popover"
+      - role="dialog"
+      - aria-label
+    class_token_roots:
+      - ui-popover
+    state_mapping:
+      open: data-open="true"
+      closing: data-closing="true"
+      focused: data-focused="true"
+    action_mapping:
+      open: ui-action="open-popover"
+      dismiss: ui-action="dismiss-popover"
+      confirm: ui-action="confirm-popover"
+    notes:
+      - Non-modal overlay; dismissal rules must follow the grammar contract.
+
+  - grammar_id: command_palette
+    target_kind: overlay_surface
+    target_element: dialog
+    required_attributes:
+      - data-ui="command-palette"
+      - aria-modal="true"
+      - aria-label
+    class_token_roots:
+      - ui-command-palette
+    state_mapping:
+      open: open
+      loading: data-loading="true"
+      focused: data-focused="true"
+      empty: data-empty="true"
+    action_mapping:
+      search: ui-action="search-command-palette"
+      filter: ui-action="filter-command-palette"
+      select: ui-action="select-command-result"
+      dismiss: ui-action="dismiss-command-palette"
+    notes:
+      - Initial focus belongs in the input field inside the palette surface.

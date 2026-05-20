@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UI Grammar Static Shell Generated</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div data-active="true" data-state="active" data-ui="window" role="application">
+      <div data-ui="workspace_shell">
+        <nav aria-label="Activity Area" data-active="true" data-focused="true" data-state="active focused" data-ui="activity_area">
+          <button type="button">Files</button>
+          <button type="button">Search</button>
+          <button type="button">Source</button>
+        </nav>
+        <aside aria-label="Sidebar" data-expanded="true" data-focused="true" data-state="expanded focused" data-ui="sidebar">
+          <div aria-label="Sidebar Toolbar" data-ui="toolbar" role="toolbar">
+            <button type="button">Open</button>
+            <button type="button">Filter</button>
+          </div>
+          <div class="placeholder-block">
+            <p>Sidebar</p>
+            <p>Placeholder navigation content</p>
+          </div>
+        </aside>
+        <section aria-label="Editor Stack" data-focused="true" data-split="true" data-state="focused split" data-ui="editor_stack">
+          <section aria-label="Primary Tab Group" data-active="true" data-focused="true" data-state="active focused" data-ui="tab_group">
+            <div aria-label="Editor Tabs" data-ui="tab_bar" role="tablist">
+              <button aria-controls="editor-surface-main" aria-selected="true" data-focused="true" data-state="active focused" data-ui="tab" role="tab">
+                main.cpp
+              </button>
+              <button aria-controls="editor-surface-ui-rules" aria-selected="false" data-state="inactive" data-ui="tab" role="tab">
+                ui_rules.h
+              </button>
+            </div>
+            <div class="placeholder-block" id="editor-surface-main">
+              <p>Editor Surface</p>
+              <p>Primary content placeholder</p>
+            </div>
+            <div class="placeholder-block" id="editor-surface-ui-rules">
+              <p>Editor Surface</p>
+              <p>Secondary content placeholder</p>
+            </div>
+          </section>
+        </section>
+        <section aria-label="Utility Panel" data-expanded="true" data-state="expanded" data-ui="utility_panel">
+          <div aria-label="Utility Tabs" data-ui="panel_tabs" role="tablist">
+            <button aria-controls="utility-surface-terminal" aria-selected="true" data-state="active" data-ui="panel_tab" role="tab">
+              Terminal
+            </button>
+            <button aria-controls="utility-surface-problems" aria-selected="false" data-state="inactive" data-ui="panel_tab" role="tab">
+              Problems
+            </button>
+          </div>
+          <div aria-label="Utility Toolbar" data-ui="toolbar" role="toolbar">
+            <button type="button">Run</button>
+            <button type="button">Clear</button>
+          </div>
+          <div class="placeholder-block" id="utility-surface-terminal">
+            <p>Utility Surface</p>
+            <p>Secondary workspace placeholder</p>
+          </div>
+          <div class="placeholder-block" id="utility-surface-problems">
+            <p>Utility Surface</p>
+            <p>Diagnostic placeholder</p>
+          </div>
+        </section>
+        <footer data-active="true" data-state="active" data-ui="status_bar" role="status">
+          <span>Status Bar</span>
+          <button type="button">Details</button>
+        </footer>
+      </div>
+      <dialog aria-label="Command Palette Placeholder" aria-modal="true" data-placeholder="true" data-ui="command_palette">
+        <p>Command palette placeholder</p>
+      </dialog>
+      <dialog aria-labelledby="modal-placeholder-title" aria-modal="true" data-placeholder="true" data-ui="modal">
+        <h2 id="modal-placeholder-title">Modal Placeholder</h2>
+        <p>Modal placeholder</p>
+      </dialog>
+      <div aria-label="Popover Placeholder" data-placeholder="true" data-ui="popover" role="dialog">
+        <p>Popover placeholder</p>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,1515 @@
+meta:
+  name: master-ui-template-grammar
+  version: 0.2.1
+  status: draft
+  reference_product: Zed
+  intent: >
+    Canonical UI grammar for an IDE-grade application shell. This dictionary
+    defines the nouns, actions, states, composition rules, and design
+    constraints that drive the master template.
+  principles:
+    - keyboard-first
+    - dense-but-legible
+    - composable shell
+    - predictable focus behavior
+    - persistent workspace state
+    - low-friction navigation
+
+entry_schema:
+  required_fields:
+    - id
+    - group
+    - kind
+    - purpose
+    - parent_slots
+    - allowed_children
+    - states
+    - actions
+    - constraints
+  optional_fields:
+    - tokens_used
+    - accessibility_notes
+    - zed_reference_notes
+    - forbidden_children
+    - focus_contract
+    - keyboard_contract
+    - resize_contract
+    - persistence_contract
+    - test_contract
+
+taxonomy:
+  groups:
+    - shell
+    - navigation
+    - workspace
+    - overlay
+    - feedback
+    - input
+    - data
+  kinds:
+    - region
+    - container
+    - control
+    - surface
+    - collection
+    - item
+    - indicator
+    - form
+    - overlay
+    - feedback
+
+verbs:
+  primary:
+    - open
+    - close
+    - focus
+    - blur
+    - select
+    - deselect
+    - activate
+    - deactivate
+    - toggle
+    - split
+    - dock
+    - undock
+    - pin
+    - unpin
+    - resize
+    - collapse
+    - expand
+    - reorder
+    - search
+    - filter
+    - confirm
+    - dismiss
+    - create
+    - rename
+    - delete
+    - undo
+    - restore
+    - merge
+    - scroll
+    - clear
+  guidance:
+    - Prefer reversible actions where possible.
+    - Actions that destroy user state should require confirmation.
+    - Focus-changing actions must produce visible focus feedback.
+
+modifiers:
+  common_states:
+    - active
+    - inactive
+    - focused
+    - selected
+    - hovered
+    - pressed
+    - disabled
+    - loading
+    - empty
+    - error
+    - warning
+    - success
+    - info
+    - default
+  workspace_states:
+    - dirty
+    - readonly
+    - split
+    - pinned
+    - preview
+  disclosure_states:
+    - expanded
+    - collapsed
+    - open
+    - closed
+  layout_states:
+    - fullscreen
+    - overflow
+    - resizing
+  process_states:
+    - idle
+    - submitting
+    - closing
+  density_modes:
+    - compact
+    - comfortable
+
+slots:
+  shell:
+    - top
+    - left
+    - center
+    - right
+    - bottom
+  container:
+    - header
+    - body
+    - footer
+    - leading
+    - trailing
+  workspace:
+    - primary
+    - secondary
+    - tertiary
+
+slot_conventions:
+  notes:
+    - Dotted slot names use the format component.slot, such as workspace_shell.left.
+    - Parent slot references may point to a concrete component or a component slot.
+    - Leaf primitives may appear in allowed_children without requiring a full entry.
+
+atoms:
+  description: >
+    Leaf primitives referenced by entries. They are intentionally not expanded
+    into full contracts in v0 because they inherit behavior from their parent
+    containers and will be formalized later if needed.
+  ids:
+    - button_row
+    - close_button
+    - content_area
+    - dirty_indicator
+    - form_row
+    - help_text
+    - icon
+    - illustration
+    - inline_feedback
+    - line_number
+    - marker
+    - meta_text
+    - modal_header
+    - prefix_icon
+    - panel_body
+    - panel_header
+    - segmented_control
+    - status_item
+    - suffix_action
+    - text_block
+    - text_label
+
+entries:
+  - id: window
+    group: shell
+    kind: region
+    purpose: Top-level application frame that owns all major shell regions.
+    parent_slots: []
+    allowed_children:
+      - workspace_shell
+      - modal
+      - toast_region
+    states:
+      - active
+      - inactive
+      - fullscreen
+    actions:
+      - focus
+      - resize
+      - close
+    constraints:
+      - Must preserve workspace state between launches when feasible.
+      - Should allow a single primary task view at all times.
+    forbidden_children:
+      - window
+    focus_contract:
+      owner: application
+      primary_surface: workspace_shell
+      rules:
+        - Routes initial focus to the last active primary surface when restored.
+        - Never exposes more than one primary keyboard target at the same time.
+    keyboard_contract:
+      rules:
+        - Must forward global shortcuts to the active descendant surface.
+        - Escape should dismiss the topmost dismissible overlay before affecting background surfaces.
+    resize_contract:
+      axes:
+        - width
+        - height
+      rules:
+        - Resizing the frame must preserve docked region relationships.
+        - Resize events should not discard open workspace geometry.
+    persistence_contract:
+      restore_on_launch:
+        - workspace_shell layout
+        - active workspace
+      rules:
+        - Persist last known window geometry when the platform supports it.
+    test_contract:
+      - Restores the last active workspace and focused primary surface after relaunch.
+      - Dismisses only the topmost overlay when Escape is pressed.
+    tokens_used:
+      - color.bg.app
+      - radius.none
+    accessibility_notes:
+      - Window title should reflect the active workspace or active file.
+    zed_reference_notes: Multi-region editor shell with persistent layout memory.
+
+  - id: workspace_shell
+    group: shell
+    kind: container
+    purpose: Main layout coordinator for navigation, content, and utility regions.
+    parent_slots:
+      - window
+    allowed_children:
+      - activity_area
+      - sidebar
+      - editor_stack
+      - utility_panel
+      - status_bar
+    states:
+      - focused
+      - loading
+    actions:
+      - resize
+      - restore
+    constraints:
+      - Must maintain stable geometry for docked regions.
+      - Center region should remain dominant in width and attention.
+    forbidden_children:
+      - modal
+      - popover
+      - command_palette
+    focus_contract:
+      owner: layout_coordinator
+      primary_surface: editor_stack
+      rules:
+        - Maintains a single focused descendant across shell regions.
+        - Returns focus to the previously active region when transient shell interactions end.
+    keyboard_contract:
+      rules:
+        - Shell shortcuts may move focus between sidebar, editor_stack, utility_panel, and status_bar.
+        - Region traversal must remain possible without pointer input.
+    resize_contract:
+      axes:
+        - width
+        - height
+      controlled_regions:
+        - sidebar
+        - editor_stack
+        - utility_panel
+      rules:
+        - Region resizing must preserve the center region as the dominant workspace.
+        - Dock collapse should not cause unrelated region jumps.
+    persistence_contract:
+      restore_on_launch:
+        - region visibility
+        - sidebar width
+        - utility panel size
+        - split layout
+      rules:
+        - Restores durable shell geometry before content hydration completes when possible.
+    test_contract:
+      - Preserves center-region dominance when sidebar and utility panel are both visible.
+      - Restores prior region visibility and sizes after reopen.
+    tokens_used:
+      - space.0
+      - color.bg.canvas
+    zed_reference_notes: IDE shell with left navigation, central editor, and bottom utility zones.
+
+  - id: activity_area
+    group: shell
+    kind: region
+    purpose: Narrow vertical zone for workspace mode switching and global activity indicators.
+    parent_slots:
+      - workspace_shell.left
+    allowed_children:
+      - icon_button
+      - badge
+    states:
+      - active
+      - inactive
+      - focused
+    actions:
+      - focus
+      - select
+    constraints:
+      - Width should remain fixed across states.
+      - Icons must be understandable without relying only on color.
+    forbidden_children:
+      - modal
+      - toast
+    focus_contract:
+      owner: shell_navigation
+      entry_points:
+        - selected icon_button
+        - first icon_button
+      rules:
+        - Focus should land on the active workspace mode control when one exists.
+        - Region focus must remain on actionable controls, not the rail container itself.
+    keyboard_contract:
+      rules:
+        - Vertical traversal must move between activity controls predictably.
+        - Activation must be possible without pointer input.
+    resize_contract:
+      axes:
+        - width
+      rules:
+        - Width is fixed in normal operation and may only change through density or shell configuration changes.
+    persistence_contract:
+      restore_on_launch:
+        - selected activity item
+      rules:
+        - Restored selection must map only to currently available activity targets.
+    test_contract:
+      - Restores the previously selected activity target when it still exists.
+      - Keeps keyboard traversal constrained to visible activity controls.
+    tokens_used:
+      - size.activity.width
+      - color.bg.chrome
+      - color.icon.muted
+    accessibility_notes:
+      - Each control needs an accessible label and tooltip.
+    zed_reference_notes: Similar to the compact left activity rail pattern.
+
+  - id: sidebar
+    group: navigation
+    kind: region
+    purpose: Persistent navigation and contextual browsing surface.
+    parent_slots:
+      - workspace_shell.left
+      - workspace_shell.right
+    allowed_children:
+      - section
+      - tree
+      - list
+      - toolbar
+      - empty_state
+    states:
+      - expanded
+      - collapsed
+      - focused
+      - resizing
+    actions:
+      - resize
+      - collapse
+      - expand
+      - focus
+    constraints:
+      - Must be resizable within defined min and max widths.
+      - Collapse should preserve prior width for later restore.
+    forbidden_children:
+      - modal
+      - toast
+      - command_palette
+    focus_contract:
+      owner: region
+      entry_points:
+        - first interactive child
+        - last selected navigational item
+      rules:
+        - Focus should land on a meaningful navigational target, not on empty chrome.
+        - Collapse should move focus to the next logical visible region.
+    keyboard_contract:
+      rules:
+        - Arrow navigation should traverse tree and list content without leaving the region unexpectedly.
+        - A keyboard path must exist to collapse and re-expand the region.
+    resize_contract:
+      axes:
+        - width
+      rules:
+        - Width changes must honor min and max constraints.
+        - Collapse stores the previous expanded width for later restore.
+    persistence_contract:
+      restore_on_launch:
+        - collapsed state
+        - width
+        - last selected item
+      rules:
+        - Navigation selection may be restored only when the target still exists.
+    test_contract:
+      - Restores previous width after collapse and expand.
+      - Keeps keyboard navigation inside the region while traversing nested trees.
+    tokens_used:
+      - size.sidebar.min
+      - size.sidebar.max
+      - color.bg.panel
+      - border.subtle
+    zed_reference_notes: File/project browsing surface with durable width state.
+
+  - id: section
+    group: navigation
+    kind: container
+    purpose: Named subdivision inside a sidebar or panel.
+    parent_slots:
+      - sidebar
+      - utility_panel
+    allowed_children:
+      - section_header
+      - tree
+      - list
+      - form_row
+      - empty_state
+    states:
+      - expanded
+      - collapsed
+      - focused
+    actions:
+      - expand
+      - collapse
+      - reorder
+    constraints:
+      - Section headers should remain visually scannable in dense layouts.
+    tokens_used:
+      - space.2
+      - type.label.sm
+
+  - id: section_header
+    group: navigation
+    kind: control
+    purpose: Title and affordance row for a section.
+    parent_slots:
+      - section.header
+    allowed_children:
+      - text_label
+      - icon_button
+      - badge
+    states:
+      - active
+      - hovered
+      - focused
+    actions:
+      - toggle
+      - open
+    constraints:
+      - Header controls should not crowd the title.
+    tokens_used:
+      - type.label.xs
+      - color.text.muted
+
+  - id: tree
+    group: navigation
+    kind: collection
+    purpose: Hierarchical collection for files, folders, symbols, or settings groups.
+    parent_slots:
+      - sidebar
+      - section
+      - popover
+    allowed_children:
+      - tree_item
+    states:
+      - focused
+      - loading
+      - empty
+    actions:
+      - select
+      - expand
+      - collapse
+      - reorder
+      - search
+    constraints:
+      - Expand and collapse controls must be keyboard accessible.
+      - Indentation depth must remain readable in compact mode.
+    tokens_used:
+      - space.tree.indent
+      - color.row.hover
+      - color.row.selected
+    zed_reference_notes: Project tree and symbol navigation patterns.
+
+  - id: tree_item
+    group: navigation
+    kind: item
+    purpose: Selectable row within a hierarchical tree.
+    parent_slots:
+      - tree
+    allowed_children:
+      - icon
+      - text_label
+      - badge
+    states:
+      - selected
+      - focused
+      - hovered
+      - expanded
+      - collapsed
+      - dirty
+    actions:
+      - select
+      - rename
+      - expand
+      - collapse
+      - open
+    constraints:
+      - Hit area should exceed visual bounds of the text label.
+      - Dirty state should be visible without overpowering selection state.
+
+  - id: list
+    group: data
+    kind: collection
+    purpose: Flat collection of items used for search results, tabs, messages, or commands.
+    parent_slots:
+      - sidebar
+      - panel_body
+      - popover
+      - modal
+    allowed_children:
+      - list_item
+    states:
+      - focused
+      - loading
+      - empty
+    actions:
+      - select
+      - filter
+      - search
+      - reorder
+    constraints:
+      - Lists should support virtualized rendering when item count is large.
+
+  - id: list_item
+    group: data
+    kind: item
+    purpose: Reusable row primitive for flat lists.
+    parent_slots:
+      - list
+    allowed_children:
+      - text_label
+      - meta_text
+      - badge
+      - icon
+    states:
+      - selected
+      - focused
+      - hovered
+      - disabled
+    actions:
+      - select
+      - open
+      - dismiss
+    constraints:
+      - Primary label and secondary metadata must remain visually distinct.
+
+  - id: editor_stack
+    group: workspace
+    kind: region
+    purpose: Primary content region that hosts one or more tab groups and editors.
+    parent_slots:
+      - workspace_shell.center
+    allowed_children:
+      - tab_group
+      - empty_state
+    states:
+      - focused
+      - split
+      - empty
+    actions:
+      - split
+      - focus
+      - restore
+    constraints:
+      - Must support one or more groups arranged horizontally or vertically.
+      - Empty state should guide the first meaningful action.
+    forbidden_children:
+      - modal
+      - popover
+      - panel_tab
+    focus_contract:
+      owner: primary_workspace
+      primary_surface: tab_group
+      rules:
+        - Exactly one descendant editor surface is the active keyboard target at a time.
+        - Split operations must preserve the previously active group unless the user explicitly changes focus.
+    keyboard_contract:
+      rules:
+        - Keyboard commands must support moving focus between split groups.
+        - Tab-group creation and destruction must not strand focus on a removed group.
+    resize_contract:
+      axes:
+        - width
+        - height
+      rules:
+        - Splitter movement must preserve valid sizes for all visible groups.
+        - Removing a split should redistribute space deterministically.
+    persistence_contract:
+      restore_on_launch:
+        - split topology
+        - active tab group
+        - open tabs
+      rules:
+        - Empty groups should not be restored unless intentionally pinned by product behavior.
+    test_contract:
+      - Preserves active group identity when adding a second split.
+      - Restores split topology and active group after relaunch.
+    tokens_used:
+      - color.bg.editor
+      - space.0
+    zed_reference_notes: Central editor system with split panes and tab groups.
+
+  - id: tab_group
+    group: workspace
+    kind: container
+    purpose: Logical group of tabs bound to a single visible editor surface.
+    parent_slots:
+      - editor_stack
+    allowed_children:
+      - tab_bar
+      - editor
+      - empty_state
+    states:
+      - active
+      - inactive
+      - focused
+      - split
+    actions:
+      - split
+      - merge
+      - reorder
+      - focus
+    constraints:
+      - Exactly one editor surface is visible per tab group.
+      - One tab must be active when the group is non-empty.
+    forbidden_children:
+      - panel_tab
+      - panel_tabs
+    focus_contract:
+      owner: local_workspace
+      primary_surface: editor
+      rules:
+        - Active tab selection determines the visible editor surface.
+        - Focus may rest on the tab_bar transiently but returns to the editor after tab selection.
+    keyboard_contract:
+      rules:
+        - Keyboard tab traversal must support next, previous, and close-current flows.
+        - Group-level split and merge commands must act on the active group only.
+    resize_contract:
+      axes:
+        - width
+        - height
+      rules:
+        - Group resize is governed by editor_stack splitters, not internal tab operations.
+    persistence_contract:
+      restore_on_launch:
+        - active tab
+        - tab order
+      rules:
+        - Non-pinned preview tabs may be omitted from restore if the product chooses ephemeral preview semantics.
+    test_contract:
+      - Keeps exactly one visible editor when switching active tabs.
+      - Prevents panel_tab from being mounted inside an editor tab group.
+
+  - id: tab_bar
+    group: workspace
+    kind: surface
+    purpose: Horizontal strip that manages open tabs for a group.
+    parent_slots:
+      - tab_group.header
+    allowed_children:
+      - tab
+      - toolbar
+    states:
+      - focused
+      - overflow
+    actions:
+      - reorder
+      - scroll
+      - open
+      - close
+    constraints:
+      - Active tab must be visually obvious in low-contrast themes.
+      - Overflow handling must preserve access to hidden tabs.
+    forbidden_children:
+      - panel_tab
+      - modal
+    focus_contract:
+      owner: local_control_strip
+      entry_points:
+        - active tab
+        - first visible tab
+      rules:
+        - When the bar receives focus, the active tab should be the default focus anchor.
+    keyboard_contract:
+      rules:
+        - Horizontal navigation should move between visible tabs predictably.
+        - Overflowed tabs must remain reachable by keyboard.
+    resize_contract:
+      axes:
+        - width
+      rules:
+        - Width reduction must degrade into overflow management rather than invalid tab geometry.
+    persistence_contract:
+      restore_on_launch:
+        - scroll position
+      rules:
+        - Scroll restoration is optional when active tab visibility is guaranteed by activation.
+    test_contract:
+      - Keeps the active tab keyboard reachable after horizontal overflow.
+      - Does not accept panel_tab as a child.
+    tokens_used:
+      - size.tab.height
+      - color.bg.chrome
+      - border.subtle
+
+  - id: tab
+    group: workspace
+    kind: item
+    purpose: Open resource or view handle inside a tab group.
+    parent_slots:
+      - tab_bar
+    allowed_children:
+      - icon
+      - text_label
+      - dirty_indicator
+      - close_button
+    states:
+      - active
+      - inactive
+      - focused
+      - hovered
+      - dirty
+      - pinned
+      - preview
+    actions:
+      - select
+      - pin
+      - unpin
+      - close
+      - reorder
+    constraints:
+      - Tab labels should truncate cleanly.
+      - Close affordance should not destabilize hit targets.
+    forbidden_children:
+      - panel_tab
+    focus_contract:
+      owner: item
+      activation_target: editor
+      rules:
+        - Focus on a tab is transitional and should move to the editor after activation unless the user is navigating the tab strip.
+    keyboard_contract:
+      rules:
+        - Activation, close, and reordering commands must be invocable without pointer input.
+        - Dirty and pinned state must not change the activation key path.
+    persistence_contract:
+      restore_on_launch:
+        - pinned state
+        - dirty marker eligibility
+      rules:
+        - Preview tabs may restore as regular tabs only if preview semantics cannot be reconstructed safely.
+    test_contract:
+      - Activating a tab reveals its editor and preserves tab order.
+      - Dirty and pinned states survive non-destructive workspace restore when supported.
+    zed_reference_notes: Editor tabs with dirty and preview semantics.
+
+  - id: editor
+    group: workspace
+    kind: surface
+    purpose: Primary document, code, or content surface.
+    parent_slots:
+      - tab_group.body
+    allowed_children:
+      - gutter
+      - content_area
+      - inline_feedback
+    states:
+      - focused
+      - readonly
+      - dirty
+      - loading
+    actions:
+      - focus
+      - search
+      - select
+      - split
+    constraints:
+      - Text legibility must survive compact density.
+      - Selection, cursor, and diagnostics must coexist without ambiguity.
+    tokens_used:
+      - type.editor
+      - color.bg.editor
+      - color.text.primary
+    accessibility_notes:
+      - Screen reader mode should provide semantic landmarks where possible.
+
+  - id: gutter
+    group: workspace
+    kind: surface
+    purpose: Leading utility strip for line numbers, markers, and structural controls.
+    parent_slots:
+      - editor.leading
+    allowed_children:
+      - line_number
+      - marker
+    states:
+      - focused
+      - hovered
+    actions:
+      - select
+      - toggle
+    constraints:
+      - Width should remain stable to prevent horizontal text shift.
+
+  - id: utility_panel
+    group: workspace
+    kind: region
+    purpose: Docked secondary workspace for terminal, diagnostics, logs, or search.
+    parent_slots:
+      - workspace_shell.bottom
+      - workspace_shell.right
+    allowed_children:
+      - panel_tabs
+      - section
+      - list
+      - editor
+      - empty_state
+    states:
+      - expanded
+      - collapsed
+      - focused
+      - resizing
+    actions:
+      - expand
+      - collapse
+      - resize
+      - focus
+    constraints:
+      - Panel should support persistent height or width.
+      - Hidden panels should not discard active session state by default.
+    forbidden_children:
+      - tab_bar
+      - tab
+      - modal
+    focus_contract:
+      owner: secondary_workspace
+      primary_surface: panel_tabs
+      rules:
+        - Focus should land on the active utility view or its active panel_tab.
+        - Collapsing the panel must return focus to the previously active non-panel region.
+    keyboard_contract:
+      rules:
+        - Utility switching must be keyboard accessible from inside the panel.
+        - Collapse and expand must have non-pointer triggers.
+    resize_contract:
+      axes:
+        - width
+        - height
+      rules:
+        - Bottom-docked panels resize vertically; side-docked panels resize horizontally.
+        - Resize persistence must be keyed by dock position.
+    persistence_contract:
+      restore_on_launch:
+        - dock position
+        - size
+        - active utility
+      rules:
+        - Hidden utilities should retain recoverable session state by default.
+    test_contract:
+      - Restores the active utility and prior dock size after reopen.
+      - Rejects editor tab primitives as direct children.
+    zed_reference_notes: Bottom dock for search, terminal, and problems.
+
+  - id: panel_tabs
+    group: workspace
+    kind: surface
+    purpose: Switcher for multiple utilities within a shared dock region.
+    parent_slots:
+      - utility_panel.header
+    allowed_children:
+      - panel_tab
+    states:
+      - focused
+      - overflow
+    actions:
+      - select
+      - reorder
+      - close
+    constraints:
+      - Tab naming should prioritize utility clarity over brevity.
+    forbidden_children:
+      - tab
+      - modal
+    focus_contract:
+      owner: local_control_strip
+      entry_points:
+        - active panel_tab
+        - first visible panel_tab
+      rules:
+        - Focusing the strip should prefer the active utility tab.
+    keyboard_contract:
+      rules:
+        - Keyboard traversal should move between panel tabs without entering the panel body.
+        - Close-current should act only on closable utilities.
+    resize_contract:
+      axes:
+        - width
+      rules:
+        - Width changes must preserve access to the active utility tab even under overflow.
+    persistence_contract:
+      restore_on_launch:
+        - active utility tab
+        - panel tab order
+      rules:
+        - Utility tab restore order should remain stable across panel collapse cycles.
+    test_contract:
+      - Uses panel_tab rather than editor tab as its child contract.
+      - Keeps the active utility tab reachable after width reduction.
+
+  - id: panel_tab
+    group: workspace
+    kind: item
+    purpose: Utility view handle inside a shared dock or panel region.
+    parent_slots:
+      - panel_tabs
+    allowed_children:
+      - icon
+      - text_label
+      - badge
+      - close_button
+    states:
+      - active
+      - inactive
+      - focused
+      - hovered
+    actions:
+      - select
+      - close
+      - reorder
+    constraints:
+      - Labels should favor utility clarity over file-like naming.
+      - State styling should remain visually distinct from editor tabs.
+    forbidden_children:
+      - dirty_indicator
+    focus_contract:
+      owner: item
+      activation_target: utility_panel
+      rules:
+        - Activation changes the visible utility view without implying editor focus.
+    keyboard_contract:
+      rules:
+        - Selection and close actions must be keyboard accessible.
+        - Keyboard semantics should remain distinct from editor-tab preview flows.
+    persistence_contract:
+      restore_on_launch:
+        - active state
+        - order
+      rules:
+        - Utility tabs restore as stable utilities, not as preview resources.
+    test_contract:
+      - Activates a utility view without reusing editor tab semantics.
+      - Remains structurally separate from the editor tab contract.
+
+  - id: toolbar
+    group: input
+    kind: surface
+    purpose: Compact action cluster tied to a local context.
+    parent_slots:
+      - section_header.trailing
+      - tab_bar.trailing
+      - panel_header.trailing
+      - modal.header
+    allowed_children:
+      - button
+      - icon_button
+      - segmented_control
+      - input_field
+    states:
+      - focused
+      - disabled
+    actions:
+      - activate
+    constraints:
+      - Toolbars should expose only frequent or local actions.
+    forbidden_children:
+      - modal
+      - toast
+    focus_contract:
+      owner: local_actions
+      entry_points:
+        - first enabled control
+        - invoking control
+      rules:
+        - Focus order must follow visible control order.
+        - Disabled controls must be skipped by sequential keyboard navigation.
+    keyboard_contract:
+      rules:
+        - All toolbar actions must be reachable without pointer input.
+        - When an input_field is present, traversal must move cleanly between text entry and adjacent controls.
+    persistence_contract:
+      restore_on_launch:
+        - none
+      rules:
+        - Toolbars inherit persistence from their parent surface rather than storing independent state by default.
+    test_contract:
+      - Sequential keyboard navigation skips disabled controls and preserves visible order.
+      - Mixed control and input toolbars remain operable without pointer input.
+
+  - id: status_bar
+    group: feedback
+    kind: region
+    purpose: Persistent low-profile strip for session status, mode, and lightweight telemetry.
+    parent_slots:
+      - workspace_shell.bottom
+    allowed_children:
+      - status_item
+      - badge
+      - button
+    states:
+      - active
+      - inactive
+    actions:
+      - open
+      - focus
+    constraints:
+      - Content must remain terse and glanceable.
+      - Do not route critical blocking errors only through the status bar.
+    forbidden_children:
+      - modal
+      - toast
+    focus_contract:
+      owner: session_feedback
+      entry_points:
+        - first interactive status_item
+        - first interactive button
+      rules:
+        - Focus should enter only when the bar contains interactive content.
+        - Passive status text must not create dead-end focus stops.
+    keyboard_contract:
+      rules:
+        - Interactive status items must be keyboard reachable from the shell.
+        - Focus traversal across status content should remain left-to-right and predictable.
+    persistence_contract:
+      restore_on_launch:
+        - visible session indicators
+      rules:
+        - Ephemeral indicators may expire naturally rather than being forcibly restored.
+    test_contract:
+      - Passive status labels do not create focus stops.
+      - Interactive status items are reachable from shell-level keyboard traversal.
+    tokens_used:
+      - size.status.height
+      - type.label.xs
+      - color.bg.chrome
+    zed_reference_notes: Persistent bottom status strip.
+
+  - id: modal
+    group: overlay
+    kind: overlay
+    purpose: Blocking decision or form surface that interrupts the current flow.
+    parent_slots:
+      - window
+    allowed_children:
+      - modal_header
+      - form
+      - list
+      - button_row
+    states:
+      - open
+      - closing
+      - focused
+    actions:
+      - confirm
+      - dismiss
+      - close
+    constraints:
+      - Use sparingly for consequential choices or multi-field input.
+      - Focus must be trapped while open.
+    forbidden_children:
+      - modal
+      - command_palette
+      - toast
+    focus_contract:
+      owner: overlay
+      trap_focus: true
+      return_focus_to_invoker: true
+      rules:
+        - Initial focus must land on the first meaningful control or safe dismiss action.
+    keyboard_contract:
+      rules:
+        - Escape dismisses only when the modal is dismissible.
+        - Tabbing must cycle within the modal until it closes.
+    persistence_contract:
+      restore_on_launch:
+        - none
+      rules:
+        - Blocking modals should not be restored across full application relaunch by default.
+    test_contract:
+      - Traps focus until the modal is dismissed or confirmed.
+      - Returns focus to the invoking control after close when available.
+    accessibility_notes:
+      - Must expose a name, description, and escape path.
+
+  - id: popover
+    group: overlay
+    kind: overlay
+    purpose: Anchored transient surface for local options, previews, or quick input.
+    parent_slots:
+      - any
+    allowed_children:
+      - list
+      - form
+      - text_block
+      - toolbar
+    states:
+      - open
+      - closing
+      - focused
+    actions:
+      - open
+      - dismiss
+      - confirm
+    constraints:
+      - Should not obscure the triggering control when avoidable.
+      - Should close on outside click unless flow requires persistence.
+    forbidden_children:
+      - modal
+      - toast
+    focus_contract:
+      owner: overlay
+      trap_focus: false
+      return_focus_to_invoker: true
+      rules:
+        - Focus enters the popover only when interactive content exists.
+        - Dismissal returns focus to the invoking anchor.
+    keyboard_contract:
+      rules:
+        - Escape dismisses the popover without mutating background state.
+        - Keyboard navigation inside the popover should not leak into background collections.
+    persistence_contract:
+      restore_on_launch:
+        - none
+      rules:
+        - Popovers are transient and should not be restored across relaunch.
+    test_contract:
+      - Returns focus to the anchor after dismissal.
+      - Does not trap focus when content is non-blocking.
+
+  - id: command_palette
+    group: overlay
+    kind: overlay
+    purpose: Keyboard-first command runner, navigator, and universal search surface.
+    parent_slots:
+      - window
+    allowed_children:
+      - input_field
+      - list
+      - empty_state
+    states:
+      - open
+      - loading
+      - focused
+      - empty
+    actions:
+      - search
+      - filter
+      - select
+      - dismiss
+    constraints:
+      - First result should be keyboard reachable without pointer input.
+      - Ranking should prioritize recent and high-confidence actions.
+    forbidden_children:
+      - modal
+      - popover
+      - toast
+    focus_contract:
+      owner: overlay
+      trap_focus: true
+      return_focus_to_invoker: true
+      rules:
+        - Opening the palette moves focus directly into the input_field.
+        - Result navigation must not move focus into the background workspace.
+    keyboard_contract:
+      rules:
+        - Text input, result traversal, confirm, and dismiss must all be operable from the keyboard.
+        - Escape closes the palette and restores prior focus.
+    persistence_contract:
+      restore_on_launch:
+        - recent query context
+      rules:
+        - The palette itself should reopen closed by default on relaunch.
+    test_contract:
+      - Places initial focus in the input field on open.
+      - Keeps result traversal within the palette until dismissal.
+    zed_reference_notes: Fast global action surface as a primary interaction mode.
+
+  - id: toast_region
+    group: feedback
+    kind: region
+    purpose: Non-blocking notification host for transient feedback.
+    parent_slots:
+      - window
+    allowed_children:
+      - toast
+    states:
+      - active
+      - inactive
+    actions:
+      - dismiss
+    constraints:
+      - Notifications should not obscure central workspace interactions.
+
+  - id: toast
+    group: feedback
+    kind: feedback
+    purpose: Transient confirmation, warning, or recoverable error message.
+    parent_slots:
+      - toast_region
+    allowed_children:
+      - text_block
+      - button
+    states:
+      - info
+      - success
+      - warning
+      - error
+    actions:
+      - dismiss
+      - undo
+    constraints:
+      - Message must be readable quickly.
+      - Critical actions should not rely exclusively on auto-dismissing feedback.
+
+  - id: empty_state
+    group: feedback
+    kind: feedback
+    purpose: Intentional zero-data or first-run surface that guides the next useful step.
+    parent_slots:
+      - sidebar
+      - editor_stack
+      - modal
+      - list
+    allowed_children:
+      - text_block
+      - button
+      - illustration
+    states:
+      - idle
+      - loading
+    actions:
+      - create
+      - open
+    constraints:
+      - Must present at least one meaningful next action.
+
+  - id: button
+    group: input
+    kind: control
+    purpose: Generic trigger for explicit actions.
+    parent_slots:
+      - toolbar
+      - button_row
+      - modal
+      - empty_state
+      - status_bar
+    allowed_children:
+      - text_label
+      - icon
+    states:
+      - default
+      - hovered
+      - pressed
+      - focused
+      - disabled
+      - loading
+    actions:
+      - activate
+      - confirm
+    constraints:
+      - Each screen should expose a clear primary action hierarchy.
+
+  - id: icon_button
+    group: input
+    kind: control
+    purpose: Dense icon-led action trigger for chrome and local tools.
+    parent_slots:
+      - toolbar
+      - activity_area
+      - section_header
+      - tab
+    allowed_children:
+      - icon
+      - badge
+    states:
+      - default
+      - hovered
+      - pressed
+      - focused
+      - selected
+      - disabled
+    actions:
+      - activate
+      - toggle
+    constraints:
+      - Must include tooltip and accessible label.
+      - Avoid using icon-only buttons for high-risk destructive actions.
+
+  - id: input_field
+    group: input
+    kind: form
+    purpose: Single-line textual input for search, filtering, naming, or command entry.
+    parent_slots:
+      - toolbar
+      - command_palette
+      - modal
+      - form_row
+    allowed_children:
+      - prefix_icon
+      - suffix_action
+    states:
+      - focused
+      - disabled
+      - error
+      - loading
+    actions:
+      - focus
+      - clear
+      - confirm
+      - search
+    constraints:
+      - Search inputs should respond fast enough to feel immediate.
+      - Error presentation should not rely only on color.
+
+  - id: badge
+    group: feedback
+    kind: indicator
+    purpose: Compact status or count indicator attached to another element.
+    parent_slots:
+      - activity_area
+      - list_item
+      - tree_item
+      - status_bar
+      - section_header
+    allowed_children:
+      - text_label
+    states:
+      - info
+      - warning
+      - success
+      - error
+    actions: []
+    constraints:
+      - Badge counts should stay concise.
+      - Badge color must not be the only signal.
+
+  - id: form
+    group: input
+    kind: container
+    purpose: Structured collection of fields and actions.
+    parent_slots:
+      - modal
+      - popover
+      - utility_panel
+    allowed_children:
+      - form_row
+      - button_row
+      - help_text
+    states:
+      - idle
+      - submitting
+      - error
+    actions:
+      - confirm
+      - dismiss
+    constraints:
+      - Validation should appear close to the affected field.
+
+composition_rules:
+  required_shell_chain:
+    - window
+    - workspace_shell
+    - editor_stack
+  optional_shell_regions:
+    - activity_area
+    - sidebar
+    - utility_panel
+    - status_bar
+  allowed_nesting:
+    - sidebar -> section -> tree -> tree_item
+    - editor_stack -> tab_group -> tab_bar -> tab
+    - editor_stack -> tab_group -> editor
+    - utility_panel -> section -> list -> list_item
+    - window -> command_palette
+    - window -> toast_region -> toast
+  forbidden_patterns:
+    - modal inside modal
+    - more than one primary focused surface at the same time
+    - icon-only destructive action without text confirmation path
+    - status-only communication for blocking errors
+
+behavior_rules:
+  focus:
+    - Exactly one primary surface owns keyboard focus at a time.
+    - Visible focus treatment must be consistent across controls and regions.
+    - Focus should return to the invoking control when transient overlays close.
+  selection:
+    - Selection and focus are distinct states and must not be conflated visually.
+    - Multi-select patterns should be explicit and mode-aware.
+  persistence:
+    - Sidebar width, panel size, split layout, and open tabs should be restorable.
+    - Draft or dirty state should survive accidental navigation where safe.
+  motion:
+    - Motion should clarify state change, not decorate the shell.
+    - Resize, collapse, and overlay transitions should be fast and restrained.
+  feedback:
+    - Use inline feedback for local validation.
+    - Use toasts for non-blocking events.
+    - Use modals only for consequential interruption.
+
+visual_grammar:
+  density:
+    default: compact
+    modes:
+      compact: High information density for expert workflows.
+      comfortable: Slightly expanded spacing for mixed-skill environments.
+  surface_hierarchy:
+    - app_bg
+    - chrome_bg
+    - panel_bg
+    - editor_bg
+    - overlay_bg
+  typography_roles:
+    - display
+    - title
+    - label
+    - body
+    - mono
+    - meta
+  token_domains:
+    - color
+    - type
+    - space
+    - size
+    - radius
+    - border
+    - shadow
+    - motion
+
+build_stages:
+  - stage: 1
+    name: grammar-foundation
+    outputs:
+      - finalized dictionary
+      - slot map
+      - interaction rules
+  - stage: 2
+    name: token-system
+    outputs:
+      - semantic color tokens
+      - spacing and sizing scales
+      - typography roles
+      - motion tokens
+  - stage: 3
+    name: shell-primitives
+    outputs:
+      - window
+      - workspace_shell
+      - activity_area
+      - sidebar
+      - status_bar
+  - stage: 4
+    name: workspace-primitives
+    outputs:
+      - editor_stack
+      - tab_group
+      - tab_bar
+      - tab
+      - utility_panel
+  - stage: 5
+    name: overlay-and-input
+    outputs:
+      - command_palette
+      - modal
+      - popover
+      - toolbar
+      - input_field
+  - stage: 6
+    name: template-assembly
+    outputs:
+      - desktop-ide template
+      - empty states
+      - keyboard map
+      - accessibility pass

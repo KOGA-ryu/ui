@@ -1,0 +1,109 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: sans-serif;
+}
+
+[data-ui="window"] {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100vh;
+}
+
+[data-ui="workspace_shell"] {
+  display: grid;
+  grid-template-columns: 4rem 16rem 1fr;
+  grid-template-rows: 1fr auto auto;
+  min-height: 100vh;
+}
+
+[data-ui="activity_area"] {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-right: 1px solid #ccc;
+}
+
+[data-ui="sidebar"] {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 0;
+  border-right: 1px solid #ccc;
+}
+
+[data-ui="editor_stack"] {
+  grid-column: 3;
+  grid-row: 1;
+  min-height: 0;
+  display: block;
+}
+
+[data-ui="tab_group"] {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100%;
+}
+
+[data-ui="tab_bar"],
+[data-ui="panel_tabs"],
+[data-ui="toolbar"] {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem;
+  border-bottom: 1px solid #ccc;
+}
+
+[data-ui="utility_panel"] {
+  grid-column: 2 / span 2;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  min-height: 10rem;
+  border-top: 1px solid #ccc;
+}
+
+[data-ui="status_bar"] {
+  grid-column: 1 / span 3;
+  grid-row: 3;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid #ccc;
+}
+
+.placeholder-block {
+  padding: 0.75rem;
+}
+
+.placeholder-block p {
+  margin: 0 0 0.5rem;
+}
+
+[data-placeholder="true"] {
+  display: block;
+  margin: 0;
+  padding: 0.75rem;
+  border-top: 1px solid #ccc;
+}
+
+dialog[data-placeholder="true"] {
+  position: static;
+  width: auto;
+  max-width: none;
+  border: 1px solid #ccc;
+}
+
+button {
+  font: inherit;
+}
